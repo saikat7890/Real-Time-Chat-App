@@ -1,0 +1,77 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+enum OAuthProvider {
+  GOOGLE
+}
+
+model User {
+    id        String      @id @default(uuid()) @db.Uuid
+    name      String
+    email     String      @unique
+    // Nullable: users who only ever signed in with Google have no password.
+    password  String?     @map("password_hash")
+    avatarUrl String?     @map("avatar_url")
+    emailVerifiedAt DateTime? @map("email_verified_at") @db.Timestamptz(6)
+    createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+    updatedAt DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+    oauthAccounts OAuthAccount[]
+    refreshTokens RefreshToken[]
+    passwordResetTokens PasswordResetToken[]
+
+    @@map("users")
+}
+
+model OAuthAccount {
+    id        String      @id @default(uuid()) @db.Uuid
+    provider  OAuthProvider
+    // The provider's stable user id (Google's `sub`). Never use email as identity.
+    providerAccountId String @map("provider_account_id")
+    // Foreign key to the user who owns this OAuth account.
+    userId    String      @map("user_id") @db.Uuid
+    createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+    updatedAt DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+    user User @relation(fields: [userId], references: [id])
+
+    @@unique([provider, providerAccountId])
+    @@map("oauth_accounts")
+}
+
+model RefreshToken {
+    id        String      @id @default(uuid()) @db.Uuid
+    tokenHash String      @unique @map("token_hash")
+    userId    String      @map("user_id") @db.Uuid
+    expiresAt DateTime    @map("expires_at") @db.Timestamptz(6)
+    createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+    revokedAt DateTime?   @map("revoked_at") @db.Timestamptz(6)
+    userAgent String?   @map("user_agent")
+    ipAddress String?   @map("ip_address")
+
+    // don't need to manually delete each refresh token when user deleted
+    user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+    // This index matters because Postgres does not auto-index foreign keys. Without it, "find this user's tokens" becomes a full table scan.
+    @@index([userId])
+    @@map("refresh_tokens")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
+}
