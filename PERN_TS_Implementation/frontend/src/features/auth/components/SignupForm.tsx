@@ -27,6 +27,7 @@ export function SignupForm({ onSuccess }: SignupFormProps) {
     defaultValues: { name: "", email: "", password: "", confirmPassword: "" },
   });
 
+  // Calling useSignup hook
   const onSubmit = (values: SignupInput) => {
     signup.mutate(values, {
       onSuccess: () => {

@@ -6,9 +6,9 @@ import { pinoHttp } from 'pino-http';
 import { env } from './config/env';
 import { logger } from './config/logger';
 import { prisma } from './config/prisma';
-//error files
-// import { notFound } from './middleware/notFound';
-// import { errorHandler } from './middleware/errorHandler';
+import { authRouter } from './modules/auth/auth.route';
+import { errorHandler } from './middleware/errorHandler';
+import { notFound } from './middleware/notFound';
 
 export function createApp(): Express {
     const app = express();
@@ -16,7 +16,18 @@ export function createApp(): Express {
     //  Removes the X-Powered-By: Express header, which avoids advertising Express as your server framework.
     app.disable('x-powered-by');
 
-    app.use(pinoHttp({ logger }));
+    app.use(pinoHttp({ 
+        logger,
+        serializers: {
+            req: (req) => ({
+                method: req.method,
+                url: req.url,
+            }),
+            res: (res) => ({
+                statusCode: res.statusCode,
+            }),
+        }
+     }));
     app.use(helmet());
     app.use(
         cors({
@@ -34,10 +45,10 @@ export function createApp(): Express {
     });
 
     // Feature routers will be mounted here:
-    // app.use('/api/auth', authRouter);
+    app.use('/api/auth', authRouter);
 
-    // app.use(notFound);
-    // app.use(errorHandler); // must be last
+    app.use(notFound);
+    app.use(errorHandler); // must be last
 
     return app;
 }

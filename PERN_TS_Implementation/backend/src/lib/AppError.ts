@@ -21,7 +21,7 @@ export class AppError extends Error {
     public readonly statusCode: number,
     public readonly code: ErrorCode,
     message: string,
-    public readonly details?: FieldError[],
+    public readonly details?: FieldError[],    // this is an optional field
   ) {
     super(message);
     this.name = 'AppError';

@@ -4,7 +4,7 @@ import type { LoginInput, SignupInput } from "../schemas";
 
 export const authApi = {
     login: (input: LoginInput) => 
-        api.post<AuthResponse>("/api/user/login", input)
+        api.post<AuthResponse>("/api/auth/login", input)
             .then((res) => res.data),
 
     signup: (input: SignupInput) => {
@@ -15,7 +15,7 @@ export const authApi = {
         if (input.avatar) {
             formData.append("avatar", input.avatar);
         }
-        return api.post<AuthResponse>("/api/user", formData)
+        return api.post<AuthResponse>("/api/auth/register", formData)
             .then((res) => res.data);
     },
 
@@ -24,5 +24,5 @@ export const authApi = {
         .then((res) => res.data),
 
     /** Validates the stored token and returns the current user. */
-    verify: () => api.post<User>("/api/user/verify").then((res) => res.data),
+    verify: () => api.post<User>("/api/auth/verify").then((res) => res.data),
 }
